@@ -98,7 +98,7 @@ Fork it, then change these and you have your own:
 | The hover previews | Drop a `.webp` (and an optional `.mp4`) in `public/images/previews` and name it in `COPY` |
 | The scene along the bottom | [`src/components/scenes.tsx`](src/components/scenes.tsx): swap the bridge for your own city |
 | Colours and type | `--blue` and `--ink` in [`src/globals.css`](src/globals.css); fonts in [`src/components/options.tsx`](src/components/options.tsx) |
-| Share image, favicons | `public/og.png`, `public/og.mp4`, and the icons beside them |
+| Share image, favicons | `public/share.png`, `public/og.mp4`, and the icons beside them |
 
 ```bash
 npm install
