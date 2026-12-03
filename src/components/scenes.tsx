@@ -9,8 +9,9 @@ import { gen, Paths } from "@/components/sketch";
  * by behind her, far things slowly and the ground at exactly the pace of her
  * legs, which is how she can run for ever without getting anywhere.
  *
- * the scene is the golden gate in autumn: a few strips, each repeating end
- * to end, leaves coming down, and pumpkins in the road for her to jump
+ * the scene is the golden gate, dressed for the time of year: a few strips,
+ * each repeating end to end, something coming down, and something in the
+ * road for her to jump
  * (the space bar, or a tap on a touch screen).
  *
  * drawn in the browser only: how much of it there is depends on the window.
@@ -27,6 +28,25 @@ const YELLOW = "#fdb515";
 const PENCIL = "#9c9c9c";
 const GREEN = "#2f8f5b";
 const AUTUMN = [ORANGE, YELLOW, "#a34a1e", "#e0861f"];
+const ICE = "#7fa6d6"; // snow, drawn in a pale blue pencil on the white page
+const PINE = "#2c6e49";
+const FOG = "#b9c3cf";
+const BULBS = [ORANGE, YELLOW, BLUE, GREEN, "#d6336c"];
+const BLOSSOM = ["#ec7fa6", "#f4a6c0", "#d6336c"];
+
+/*
+ * the season the scene is dressed for, from the date (northern, by month):
+ *   spring  march-may      blossom on the hills, poppies, petals, eggs
+ *   summer  june-august    karl the fog rolling in, cypresses, crabs
+ *   fall    september-nov  autumn trees, leaves coming down, pumpkins
+ *   winter  december-feb   lights strung along the cable, lit pines, snow,
+ *                          snowmen
+ * ?season=spring (and so on) in the address shows one out of its time
+ */
+export type Season = "spring" | "summer" | "fall" | "winter";
+const SEASONS: Season[] = ["spring", "summer", "fall", "winter"];
+const seasonOf = (day: Date): Season =>
+  SEASONS[Math.floor(((day.getMonth() + 10) % 12) / 3)];
 
 const WAVE = Math.PI * 2;
 
@@ -88,8 +108,8 @@ type Built = {
   strips: Strip[];
 };
 
-const BUILD: { bridge: () => Built } = {
-  bridge() {
+const BUILD: { bridge: (season: Season) => Built } = {
+  bridge(season) {
     const tall = 142;
     const ground = 37; // the roadway is a long way above the water
     const floor = tall - ground;
@@ -194,6 +214,20 @@ const BUILD: { bridge: () => Built } = {
         }),
       );
     }
+    if (season === "winter") {
+      // a string of bulbs hung along the cable, a little below it
+      const bulb = dice(9);
+      for (let x = 8, i = 0; x < span - 4; x += 15, i++) {
+        if (Math.abs(x - mid) < 14) continue;
+        built.push(
+          gen.circle(n(x), n(cable(x) + 3.2), 3.4, {
+            ...hatch(BULBS[i % BULBS.length], 600 + i, 0.9),
+            strokeWidth: 0.8,
+            roughness: 0.6 + bulb() * 0.4,
+          }),
+        );
+      }
+    }
     // the pier it stands on in the water
     built.push(
       gen.rectangle(mid - 23, sea - 9, 46, 10, hatch(PENCIL, 60, 2.4)),
@@ -259,23 +293,113 @@ const BUILD: { bridge: () => Built } = {
       gen.line(x - 27, sea - 15, x - 27, sea - 25, pen(PENCIL, 94, 0.9)),
       gen.rectangle(x - 30, sea - 29, 6, 4, pen(PENCIL, 95, 0.9)),
     ];
-    // the headlands, and the autumn trees along the top of them
+    // the headlands, and the trees along the top of them
     const hills = (x: number) =>
       50 +
       13 * Math.sin((WAVE * x) / 800 + 1) +
       7 * Math.sin((WAVE * x) / (1600 / 3) + 2.2);
     const trees: Drawable[] = [];
     const grow = dice(77);
-    for (let x = 12; x < 1590; x += 13 + grow() * 30) {
+    for (
+      let x = 12;
+      x < 1590;
+      x += (season === "summer" ? 30 : 13) + grow() * 30
+    ) {
       const r = 4.5 + grow() * 4.5;
       const y = tall - hills(x);
-      const colour = AUTUMN[Math.floor(grow() * AUTUMN.length)];
-      trees.push(
-        gen.line(n(x), n(y + 1), n(x), n(y - r * 0.9), pen(PENCIL, 5, 0.8)),
-        gen.circle(n(x), n(y - r * 1.5), n(r * 2), {
-          ...hatch(colour, Math.round(x), 1.5),
-          strokeWidth: 0.8,
-        }),
+      const seed = Math.round(x);
+      if (season === "fall") {
+        const colour = AUTUMN[Math.floor(grow() * AUTUMN.length)];
+        trees.push(
+          gen.line(n(x), n(y + 1), n(x), n(y - r * 0.9), pen(PENCIL, 5, 0.8)),
+          gen.circle(n(x), n(y - r * 1.5), n(r * 2), {
+            ...hatch(colour, seed, 1.5),
+            strokeWidth: 0.8,
+          }),
+        );
+      } else if (season === "summer") {
+        // a monterey cypress, flattened and leaning away from the sea wind
+        const lean = r * 0.8;
+        trees.push(
+          gen.path(
+            `M ${n(x)} ${n(y + 1)} Q ${n(x + lean * 0.3)} ${n(y - r)} ${n(x + lean)} ${n(y - r * 1.7)}`,
+            pen(PENCIL, 5, 0.9),
+          ),
+          gen.ellipse(n(x + lean), n(y - r * 2), n(r * 3.4), n(r * 1.3), {
+            ...hatch("#3f6b52", seed, 1.6),
+            strokeWidth: 0.8,
+            hachureAngle: -12,
+          }),
+        );
+      } else if (season === "spring") {
+        // a tree in blossom, and poppies in the grass below it
+        const colour = BLOSSOM[Math.floor(grow() * BLOSSOM.length)];
+        trees.push(
+          gen.line(n(x), n(y + 1), n(x), n(y - r * 0.9), pen(PENCIL, 5, 0.8)),
+          gen.circle(n(x), n(y - r * 1.5), n(r * 2), {
+            ...hatch(colour, seed, 1.8),
+            strokeWidth: 0.8,
+          }),
+        );
+        for (let k = 0; k < 2; k++)
+          trees.push(
+            gen.circle(n(x + 6 + grow() * 10), n(y + 3 + grow() * 9), 2.2, {
+              ...hatch(ORANGE, seed + 9 + k, 0.8),
+              strokeWidth: 0.6,
+            }),
+          );
+      } else {
+        // a pine hung with lights: a tall triangle on a short trunk
+        const t = y - r * 2.9;
+        trees.push(
+          gen.line(n(x), n(y + 1), n(x), n(y - r * 0.5), pen(PENCIL, 5, 0.8)),
+          gen.polygon(
+            [
+              [n(x - r), n(y - r * 0.4)],
+              [n(x), n(t)],
+              [n(x + r), n(y - r * 0.4)],
+            ],
+            { ...hatch(PINE, seed, 1.5), strokeWidth: 0.8 },
+          ),
+        );
+        for (let k = 0; k < 3; k++) {
+          const up = 0.7 + k * 0.6;
+          trees.push(
+            gen.circle(
+              n(x + (k % 2 ? 0.35 : -0.3) * r * (1.1 - k * 0.3)),
+              n(y - r * up),
+              2.4,
+              {
+                ...hatch(BULBS[(seed + k) % BULBS.length], seed + k, 0.8),
+                strokeWidth: 0.6,
+              },
+            ),
+          );
+        }
+      }
+    }
+    // karl the fog: long low banks, scribbled flat, rolling in off the sea
+    const fog: Drawable[] = [];
+    const bank = dice(13);
+    for (let x = 60; x < 1400; x += 170 + bank() * 200) {
+      fog.push(
+        gen.ellipse(
+          n(x),
+          n(22 + bank() * 48),
+          n(220 + bank() * 260),
+          n(12 + bank() * 14),
+          {
+            seed: Math.round(x),
+            roughness: 1.4,
+            stroke: FOG,
+            strokeWidth: 0.7,
+            fill: FOG,
+            fillStyle: "hachure",
+            hachureGap: 3.4,
+            fillWeight: 0.8,
+            hachureAngle: -4,
+          },
+        ),
       );
     }
     return {
@@ -301,6 +425,9 @@ const BUILD: { bridge: () => Built } = {
         },
         { wide: 600, drift: 0.3, art: <Paths shapes={water} /> },
         { wide: span, drift: 1, art: <Paths shapes={built} /> },
+        ...(season === "summer"
+          ? [{ wide: 1400, drift: 0.55, art: <Paths shapes={fog} /> }]
+          : []),
       ],
     };
   },
@@ -315,13 +442,32 @@ const leaf = (colour: string, seed: number): Drawable[] => [
   gen.line(12, 4, 12, 23.5, pen(colour, seed + 1, 1.1)),
 ];
 
-/** leaves coming down through the scene, blown back the way she came */
-function Leaves({ count }: { count: number }) {
+/* a snowflake: three strokes crossed */
+const flake = (seed: number): Drawable[] =>
+  [0, 60, 120].map((a, k) => {
+    const r = (a * Math.PI) / 180;
+    const dx = n(Math.cos(r) * 8);
+    const dy = n(Math.sin(r) * 8);
+    return gen.line(12 - dx, 12 - dy, 12 + dx, 12 + dy, {
+      ...pen(ICE, seed + k, 1.6),
+      roughness: 0.5,
+    });
+  });
+
+/** leaves (or snow, or petals) coming down, blown back the way she came */
+function Leaves({
+  count,
+  kind,
+}: {
+  count: number;
+  kind: "leaf" | "snow" | "petal";
+}) {
   const roll = dice(19);
+  const small = kind !== "leaf";
   return (
-    <div className="leaves">
+    <div className="leaves" data-kind={kind}>
       {Array.from({ length: count }, (_, i) => {
-        const fall = 5 + roll() * 5; // seconds down
+        const fall = (small ? 8 : 5) + roll() * 5; // seconds down
         return (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: a fixed handful
@@ -330,16 +476,24 @@ function Leaves({ count }: { count: number }) {
             style={
               {
                 "--x": `${n(roll() * 118 - 4)}%`,
-                "--s": `${n(9 + roll() * 6)}px`,
+                "--s": `${n(small ? 6 + roll() * 6 : 9 + roll() * 6)}px`,
                 "--d": `${n(fall)}s`,
                 "--delay": `${n(-roll() * fall)}s`,
                 "--w": `${n(1.1 + roll() * 1.6)}s`,
-                "--blow": `${Math.round(-240 * (0.5 + roll()))}px`,
+                "--blow": `${Math.round((small ? -120 : -240) * (0.5 + roll()))}px`,
               } as React.CSSProperties
             }
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <Paths shapes={leaf(AUTUMN[i % AUTUMN.length], 200 + i)} />
+              <Paths
+                shapes={
+                  kind === "snow"
+                    ? flake(200 + i)
+                    : kind === "petal"
+                      ? leaf(BLOSSOM[i % BLOSSOM.length], 200 + i)
+                      : leaf(AUTUMN[i % AUTUMN.length], 200 + i)
+                }
+              />
             </svg>
           </span>
         );
@@ -350,18 +504,67 @@ function Leaves({ count }: { count: number }) {
 
 const HURDLES = 4; // how many can be on the road at once
 
-// something in the road to jump
-const PUMPKIN: Drawable[] = [
-  gen.ellipse(8, 9, 14, 9.5, { ...hatch(ORANGE, 311, 1.5), strokeWidth: 1.2 }),
-  gen.ellipse(8, 9, 6, 9.5, pen(ORANGE, 312, 0.9)),
-  gen.line(8, 4.4, 9.2, 1.4, pen(GREEN, 313, 1.5)),
-];
+// something in the road to jump, for each season; each fits a 16 x 14 box
+const HURDLE: Record<Season, Drawable[]> = {
+  fall: [
+    gen.ellipse(8, 9, 14, 9.5, {
+      ...hatch(ORANGE, 311, 1.5),
+      strokeWidth: 1.2,
+    }),
+    gen.ellipse(8, 9, 6, 9.5, pen(ORANGE, 312, 0.9)),
+    gen.line(8, 4.4, 9.2, 1.4, pen(GREEN, 313, 1.5)),
+  ],
+  // a snowman with a carrot nose and a hat
+  winter: [
+    gen.circle(8, 9.8, 8.4, { ...hatch(ICE, 321, 1.7), strokeWidth: 1.5 }),
+    gen.circle(8, 4.4, 5.4, { ...hatch(ICE, 322, 1.7), strokeWidth: 1.5 }),
+    gen.line(8.6, 4.6, 12, 5.2, pen(ORANGE, 323, 1.4)),
+    gen.rectangle(6, -0.6, 4, 3, {
+      ...hatch("#3a3a3a", 324, 1),
+      strokeWidth: 0.9,
+    }),
+    gen.line(4.6, 2.2, 11.4, 2.2, pen("#3a3a3a", 325, 1.1)),
+  ],
+  // a crab up off the beach
+  summer: [
+    gen.ellipse(8, 9.5, 11, 6.5, {
+      ...hatch(ORANGE, 331, 1.3),
+      strokeWidth: 1.1,
+    }),
+    gen.path("M 3 8.5 Q 0.5 6 2 3.5", pen(ORANGE, 332, 1.1)),
+    gen.path("M 13 8.5 Q 15.5 6 14 3.5", pen(ORANGE, 333, 1.1)),
+    gen.circle(2, 3.2, 2.6, hatch(ORANGE, 334, 1)),
+    gen.circle(14, 3.2, 2.6, hatch(ORANGE, 335, 1)),
+    gen.line(4, 11.5, 1.5, 13.5, pen(ORANGE, 336, 0.9)),
+    gen.line(12, 11.5, 14.5, 13.5, pen(ORANGE, 337, 0.9)),
+  ],
+  // a painted egg
+  spring: [
+    gen.ellipse(8, 7.6, 10.5, 13, {
+      ...hatch(YELLOW, 351, 1.6),
+      strokeWidth: 1.2,
+    }),
+    gen.path("M 3 8 L 5 6 L 7 8 L 9 6 L 11 8 L 13 6", pen(BLUE, 352, 1.3)),
+    gen.circle(6, 11, 1.8, hatch(ORANGE, 353, 0.8)),
+    gen.circle(10, 11, 1.8, hatch(ORANGE, 354, 0.8)),
+  ],
+};
 
 export function Scene({ show }: { show: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const riderRef = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(0);
-  const built = useMemo(() => BUILD.bridge(), []);
+  // the season to dress the scene for: today's, unless ?season= says
+  const [season, setSeason] = useState<Season>("fall");
+  useEffect(() => {
+    const pick = new URLSearchParams(window.location.search).get("season");
+    setSeason(
+      SEASONS.includes(pick as Season)
+        ? (pick as Season)
+        : seasonOf(new Date()),
+    );
+  }, []);
+  const built = useMemo(() => BUILD.bridge(season), [season]);
 
   useEffect(() => {
     const scene = ref.current;
@@ -588,6 +791,7 @@ export function Scene({ show }: { show: boolean }) {
       ref={ref}
       className="scene"
       data-scene="bridge"
+      data-season={season}
       data-show={show ? "" : undefined}
       aria-hidden="true"
       style={
@@ -598,7 +802,15 @@ export function Scene({ show }: { show: boolean }) {
       }
     >
       {built.strips.map(strip)}
-      <Leaves count={16} />
+      {season !== "summer" && (
+        <Leaves
+          key={season}
+          count={season === "fall" ? 16 : 22}
+          kind={
+            season === "fall" ? "leaf" : season === "winter" ? "snow" : "petal"
+          }
+        />
+      )}
       {Array.from({ length: HURDLES }, (_, i) => (
         <svg
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed few
@@ -607,7 +819,7 @@ export function Scene({ show }: { show: boolean }) {
           viewBox="0 0 16 14"
           aria-hidden="true"
         >
-          <Paths shapes={PUMPKIN} />
+          <Paths shapes={HURDLE[season]} />
         </svg>
       ))}
       <span ref={riderRef} className="rider">

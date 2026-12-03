@@ -40,7 +40,8 @@ One page, nothing scrolls, and almost everything on it is drawn in code rather t
 
 - **The horse** is Sallie Gardner, from Eadweard Muybridge's *The Horse in Motion* (1878, public domain). Eleven of his photographs in one strip, played in a loop.
 - **She runs for ever without going anywhere.** The bridge slides past at exactly the pace of her legs. Headlands, boats and Alcatraz slide more slowly behind.
-- **Space to jump** (tap on a phone). She sinks, pushes off, tucks, reaches and lands. Clear a pumpkin and a counter starts; clip one and it tips over.
+- **Space to jump** (tap on a phone). She sinks, pushes off, tucks, reaches and lands. Clear something in the road and a counter starts; clip one and it tips over.
+- **It changes with the seasons**, by the visitor's date: blossom, petals and eggs in spring; fog, cypresses and crabs in summer; leaves and pumpkins in autumn; lights on the cable, snow and snowmen in winter. Add `?season=spring` (or `summer`, `fall`, `winter`) to the address to see one out of season.
 - **The bridge is not an image.** Towers, cables, hanger ropes, water and trees are [rough.js](https://roughjs.com) strokes from fixed seeds: hand-drawn in look, identical on every load.
 
 ### 📐 An opening borrowed from a design tool
@@ -126,7 +127,7 @@ Then open http://localhost:3000. `npm run lint` runs Biome.
 | File | What it holds |
 |---|---|
 | [`src/pages/index.tsx`](src/pages/index.tsx) | The page, its words and links, and the opening |
-| [`src/components/scenes.tsx`](src/components/scenes.tsx) | The horse, the bridge, the jump, the pumpkins and the leaves |
+| [`src/components/scenes.tsx`](src/components/scenes.tsx) | The horse, the bridge, the jump, and the four seasons |
 | [`src/components/ruler-intro.tsx`](src/components/ruler-intro.tsx) | The measuring guides |
 | [`src/components/pixel-preview.tsx`](src/components/pixel-preview.tsx) | The hover previews |
 | [`src/components/dock.tsx`](src/components/dock.tsx) | The row of social marks |

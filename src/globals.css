@@ -806,7 +806,7 @@ html {
   rotate: 84deg;
 }
 
-/* autumn: leaves coming down, blown back the way she came */
+/* leaves, snow or petals coming down, blown back the way she came */
 .v2 .leaves {
   position: absolute;
   inset: 0;
@@ -834,6 +834,27 @@ html {
   to {
     translate: var(--blow) calc(var(--drop) + 60px);
   }
+}
+
+/* snow and petals come down slower and barely turn */
+.v2 .leaves:not([data-kind="leaf"]) .leaf svg {
+  animation-name: snow-sway;
+}
+
+@keyframes snow-sway {
+  from {
+    rotate: -20deg;
+    translate: -5px 0;
+  }
+  to {
+    rotate: 25deg;
+    translate: 5px 0;
+  }
+}
+
+/* the fog sits over the bridge but you can still see through it */
+.v2 .scene[data-season="summer"] .scene-strip:last-of-type {
+  opacity: 0.75;
 }
 
 @keyframes leaf-turn {
